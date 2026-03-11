@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Mario Jump & Crouch</title>
+    <style>
+        body { margin: 0; display: flex; justify-content: center; align-items: center; height: 100vh; background: #222; font-family: 'Arial', sans-serif; overflow: hidden; }
+        #game { width: 100%; max-width: 600px; height: 250px; background: #87CEEB; border-bottom: 8px solid #228B22; position: relative; overflow: hidden; touch-action: none; }
+        
+        /* Mario Character */
+        #mario { 
+            width: 35px; height: 50px; 
+            background: #ff2400; /* Red Body */
+            position: absolute; bottom: 0; left: 30px; 
+            border-radius: 4px; border: 2px solid #ffd700; /* Gold border */
+            transition: height 0.1s; 
+            z-index: 10;
+        }
+        
+        /* Brick Walls */
+        .brick { 
+            width: 35px; position: absolute; 
+            background: #a52a2a; 
+            border: 3px solid #5d1919; 
+            box-shadow: inset 2px 2px #cc4444;
+        }
+
+        #score { position: absolute; top: 10px; left: 15px; font-size: 24px; color: white; font-weight: bold; text-shadow: 2px 2px #000; z-index: 20; }
+        .jump-anim { animation: jump 0.6s ease-out; }
+        @keyframes jump { 0%, 100% { bottom: 0; } 50% { bottom: 130px; } }
+        #msg { position: absolute; width: 100%; text-align: center; bottom: 20px; color: white; font-size: 14px; text-shadow: 1px 1px black; opacity: 0.7; }
+    </style>
+</head>
+<body>
+
+<div id="game">
+    <div id="score">Score: 0</div>
+    <div id="mario"></div>
+    <div id="msg">TAP TO JUMP | HOLD TO DUCK</div>
+</div>
+
+<script>
+    const mario = document.getElementById("mario");
+    const game = document.getElementById("game");
+    const scoreText = document.getElementById("score");
+    let score = 0;
+    let isGameOver = false;
+
+    // --- MOBILE TOUCH CONTROLS ---
+    let holdTimer;
+    game.addEventListener("touchstart", (e) => {
+        if(isGameOver) return;
+        e.preventDefault();
+        
+        // Hold for 150ms to Duck
+        holdTimer = setTimeout(() => {
+            mario.style.height = "25px"; 
+        }, 150);
+
+        // Instant Jump
+        if (!mario.classList.contains("jump-anim")) {
+            mario.classList.add("jump-anim");
+            setTimeout(() => mario.classList.remove("jump-anim"), 600);
+        }
+    });
+
+    game.addEventListener("touchend", () => {
+        clearTimeout(holdTimer);
+        mario.style.height = "50px"; 
+    });
+
+    // --- BRICK SPAWNING ---
+    function spawnBrick() {
+        if (isGameOver) return;
+        const brick = document.createElement("div");
+        brick.className = "brick";
+        
+        let isHigh = Math.random() > 0.5; 
+        if (isHigh) {
+            brick.style.height = "110px"; // Bricks at top
+            brick.style.top = "0";
+        } else {
+            brick.style.height = "55px"; // Bricks at bottom
+            brick.style.bottom = "0";
+        }
+
+        brick.style.left = "650px";
+        game.appendChild(brick);
+
+        let move = setInterval(() => {
+            let bLeft = parseInt(window.getComputedStyle(brick).left);
+            let mTop = parseInt(window.getComputedStyle(mario).top);
+            let mBottom = parseInt(window.getComputedStyle(mario).bottom);
+
+            // Collision Detection
+            if (bLeft > 30 && bLeft < 65) {
+                if (isHigh && mTop < 110) endGame(); 
+                if (!isHigh && mBottom < 55) endGame(); 
+            }
+
+            if (bLeft < -50) {
+                clearInterval(move);
+                brick.remove();
+                score++;
+                scoreText.innerText = "Score: " + score;
+            }
+            brick.style.left = (bLeft - 6) + "px";
+        }, 20);
+
+        setTimeout(spawnBrick, Math.random() * 1500 + 1000);
+    }
+
+    function endGame() {
+        isGameOver = true;
+        alert("GAME OVER! Score: " + score);
+        location.reload();
+    }
+
+    spawnBrick();
+</script>
+</body>
+</html>
